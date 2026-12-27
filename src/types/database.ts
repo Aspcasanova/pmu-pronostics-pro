@@ -145,6 +145,55 @@ export type Database = {
           },
         ]
       }
+      horses: {
+        Row: {
+          birth_year: number | null
+          career_stats: NonNullable<Json>
+          country: string | null
+          created_at: string
+          id: string
+          name: string
+          profile_url: string | null
+          recent_form: string | null
+          sex: string | null
+          source_horse_id: string
+          source_key: string
+          source_updated_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          birth_year?: number | null
+          career_stats?: NonNullable<Json>
+          country?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          profile_url?: string | null
+          recent_form?: string | null
+          sex?: string | null
+          source_horse_id: string
+          source_key: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          birth_year?: number | null
+          career_stats?: NonNullable<Json>
+          country?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          profile_url?: string | null
+          recent_form?: string | null
+          sex?: string | null
+          source_horse_id?: string
+          source_key?: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -246,6 +295,138 @@ export type Database = {
         }
         Relationships: []
       }
+      race_participants: {
+        Row: {
+          created_at: string
+          draw_number: number | null
+          finish_position: number | null
+          horse_id: string
+          horse_number: number
+          id: string
+          jockey_id: string | null
+          non_runner: boolean
+          odds: number | null
+          participant_stats: NonNullable<Json>
+          race_id: string
+          source_updated_at: string | null
+          trainer_id: string | null
+          updated_at: string
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draw_number?: number | null
+          finish_position?: number | null
+          horse_id: string
+          horse_number: number
+          id?: string
+          jockey_id?: string | null
+          non_runner?: boolean
+          odds?: number | null
+          participant_stats?: NonNullable<Json>
+          race_id: string
+          source_updated_at?: string | null
+          trainer_id?: string | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          draw_number?: number | null
+          finish_position?: number | null
+          horse_id?: string
+          horse_number?: number
+          id?: string
+          jockey_id?: string | null
+          non_runner?: boolean
+          odds?: number | null
+          participant_stats?: NonNullable<Json>
+          race_id?: string
+          source_updated_at?: string | null
+          trainer_id?: string | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_participants_horse_id_fkey"
+            columns: ["horse_id"]
+            isOneToOne: false
+            referencedRelation: "horses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_participants_jockey_id_fkey"
+            columns: ["jockey_id"]
+            isOneToOne: false
+            referencedRelation: "racing_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_participants_race_id_fkey"
+            columns: ["race_id"]
+            isOneToOne: false
+            referencedRelation: "races"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_participants_trainer_id_fkey"
+            columns: ["trainer_id"]
+            isOneToOne: false
+            referencedRelation: "racing_people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      race_programs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          document_path: string | null
+          hippodrome: string | null
+          id: string
+          meeting_name: string
+          published: boolean
+          race_date: string
+          source_label: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          document_path?: string | null
+          hippodrome?: string | null
+          id?: string
+          meeting_name: string
+          published?: boolean
+          race_date: string
+          source_label?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          document_path?: string | null
+          hippodrome?: string | null
+          id?: string
+          meeting_name?: string
+          published?: boolean
+          race_date?: string
+          source_label?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_programs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       races: {
         Row: {
           bet_types: string[]
@@ -256,12 +437,13 @@ export type Database = {
           locked_at: string | null
           meeting_name: string
           official_arrival: number[] | null
-          result_confirmed_at: string | null
-          result_source: string | null
-          result_state: Database["public"]["Enums"]["result_state"]
+          program_id: string | null
           published_at: string | null
           race_number: number
           race_time: string
+          result_confirmed_at: string | null
+          result_source: string | null
+          result_state: Database["public"]["Enums"]["result_state"]
           source_key: string | null
           source_race_id: string | null
           source_updated_at: string | null
@@ -278,12 +460,13 @@ export type Database = {
           locked_at?: string | null
           meeting_name: string
           official_arrival?: number[] | null
-          result_confirmed_at?: string | null
-          result_source?: string | null
-          result_state?: Database["public"]["Enums"]["result_state"]
+          program_id?: string | null
           published_at?: string | null
           race_number: number
           race_time: string
+          result_confirmed_at?: string | null
+          result_source?: string | null
+          result_state?: Database["public"]["Enums"]["result_state"]
           source_key?: string | null
           source_race_id?: string | null
           source_updated_at?: string | null
@@ -299,17 +482,106 @@ export type Database = {
           locked_at?: string | null
           meeting_name?: string
           official_arrival?: number[] | null
-          result_confirmed_at?: string | null
-          result_source?: string | null
-          result_state?: Database["public"]["Enums"]["result_state"]
+          program_id?: string | null
           published_at?: string | null
           race_number?: number
           race_time?: string
+          result_confirmed_at?: string | null
+          result_source?: string | null
+          result_state?: Database["public"]["Enums"]["result_state"]
           source_key?: string | null
           source_race_id?: string | null
           source_updated_at?: string | null
           status?: Database["public"]["Enums"]["race_status"]
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "races_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "race_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      racing_people: {
+        Row: {
+          career_stats: NonNullable<Json>
+          country: string | null
+          created_at: string
+          full_name: string
+          id: string
+          profile_url: string | null
+          role: string
+          source_key: string
+          source_person_id: string
+          source_updated_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          career_stats?: NonNullable<Json>
+          country?: string | null
+          created_at?: string
+          full_name: string
+          id?: string
+          profile_url?: string | null
+          role: string
+          source_key: string
+          source_person_id: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          career_stats?: NonNullable<Json>
+          country?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          profile_url?: string | null
+          role?: string
+          source_key?: string
+          source_person_id?: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      racing_source_runs: {
+        Row: {
+          created_at: string
+          feed_kind: string
+          id: string
+          message: string | null
+          outcome: string
+          records_changed: number
+          records_seen: number
+          source_key: string
+          source_timestamp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feed_kind: string
+          id?: string
+          message?: string | null
+          outcome: string
+          records_changed?: number
+          records_seen?: number
+          source_key: string
+          source_timestamp?: string | null
+        }
+        Update: {
+          created_at?: string
+          feed_kind?: string
+          id?: string
+          message?: string | null
+          outcome?: string
+          records_changed?: number
+          records_seen?: number
+          source_key?: string
+          source_timestamp?: string | null
         }
         Relationships: []
       }

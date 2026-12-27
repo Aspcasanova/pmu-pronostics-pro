@@ -1,6 +1,6 @@
 # Turf Privé
 
-Socle de la plateforme de pronostics hippiques PMU Sénégal. Phase 1 : Next.js 15, Supabase, PWA, schéma/RLS, données locales de démonstration et accueil alimenté depuis les courses publiées du jour.
+Plateforme de pronostics hippiques PMU Pronostics PRO. L’éditeur charge le programme officiel du jour, saisit les courses et publie ses pronostics. Les pronostics sont protégés par l’accès abonné.
 
 ## Prérequis
 
@@ -17,7 +17,9 @@ Le fichier `.env.local` est déjà configuré pour le projet Supabase distant **
 
 Pour travailler en local, démarrer Supabase avec `npx supabase start`, remplacer les valeurs de `.env.local` par l'URL et la clé anon locales, puis lancer `npx supabase db reset`.
 
-La seed fournit 3 réunions, 8 courses, 3 formules payantes, un compte admin et deux abonnés. Les courses du jour sont celles de la réunion de Dakar. Les identifiants de démo ne comportent pas de mot de passe exploitable ; l'authentification sera configurée dans la phase 2. Ne chargez pas ces comptes de démonstration sur une base de production.
+Les tarifs configurés sont le pass journalier à 500 FCFA, le mensuel à 5 000 FCFA et le trimestriel à 12 000 FCFA. L’espace éditeur est disponible sur `/admin`; le tableau de bord public liste les courses et n’affiche les pronostics qu’aux abonnés autorisés.
+
+Après la première connexion Google avec ton compte, attribue-lui le rôle admin en exécutant le SQL indiqué dans `docs/manual-publishing-and-pricing.md`. Le paiement en ligne n’est pas encore branché : la page des offres affiche les tarifs, mais ne prélève aucun paiement et ne crée pas d’abonnement.
 
 ## Vérifications
 

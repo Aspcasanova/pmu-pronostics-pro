@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export function GoogleSignIn() {
+export function GoogleSignIn({ next = "/" }: { next?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -12,7 +12,7 @@ export function GoogleSignIn() {
     setError(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=/`;
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
       const auth = supabase.auth as unknown as { signInWithOAuth: (input: { provider: "google"; options: { redirectTo: string; queryParams: { prompt: string } } }) => Promise<{ data: { url: string | null }; error: Error | null }> };
       const { data, error: authError } = await auth.signInWithOAuth({
         provider: "google",

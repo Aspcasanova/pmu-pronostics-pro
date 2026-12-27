@@ -13,6 +13,7 @@ type Participant = {
   jockey: { full_name: string; career_stats: Record<string, unknown> } | null;
   trainer: { full_name: string; career_stats: Record<string, unknown> } | null;
 };
+type VisibleTip = { id: string; race_id: string; analysis: string | null; confidence: number | null; tip_selections: { horse_number: number; position: number; role: string }[] };
 
 function dakarDayBounds() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dakar", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -38,8 +39,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const supabase = await createSupabaseServerClient();
   let races: Race[] = [];
   let participants: Participant[] = [];
+  let visibleTips: VisibleTip[] = [];
+  let isAdmin = false;
   let unavailable = !supabase;
   if (supabase) {
+    const auth = supabase.auth as unknown as { getUser: () => Promise<{ data: { user: { id: string } | null } }> };
+    const { data: { user } } = await auth.getUser();
+    if (user) {
+      const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).maybeSingle() as unknown as { data: { role: string } | null };
+      isAdmin = profile?.role === "admin";
+    }
     const { start, end } = rangeBounds(period);
     const result = await supabase.from("races").select("*").gte("race_time", start).lt("race_time", end).in("status", ["published", "locked", "settled"]).order("race_time");
     if (result.error) unavailable = true;
@@ -49,10 +58,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       const runnerResult = await participantClient.from("race_participants").select("id,race_id,horse_number,finish_position,non_runner,odds,weight_kg,participant_stats,horses(name,sex,birth_year,recent_form,career_stats),jockey:racing_people!race_participants_jockey_id_fkey(full_name,career_stats),trainer:racing_people!race_participants_trainer_id_fkey(full_name,career_stats)").in("race_id", races.map((race) => race.id));
       if (runnerResult.error) unavailable = true;
       else participants = runnerResult.data ?? [];
+      const tipClient = supabase as unknown as { from: (table: string) => { select: (columns: string) => { in: (column: string, values: string[]) => Promise<{ data: VisibleTip[] | null; error: { message: string } | null }> } } };
+      const tipsResult = await tipClient.from("tips").select("id,race_id,analysis,confidence,tip_selections(horse_number,position,role)").in("race_id", races.map((race) => race.id));
+      if (tipsResult.error) unavailable = true;
+      else visibleTips = tipsResult.data ?? [];
     }
   }
   const participantsByRace = new Map<string, Participant[]>();
   for (const runner of participants) participantsByRace.set(runner.race_id, [...(participantsByRace.get(runner.race_id) ?? []), runner]);
+  const tipsByRace = new Map(visibleTips.map((tip) => [tip.race_id, tip]));
   const live = races.filter((race) => race.status === "locked").length;
   const official = races.filter((race) => race.status === "settled" && race.official_arrival?.length).length;
 
@@ -62,6 +76,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className="side-label">ESPACE COURSES</div>
       <nav className="side-nav" aria-label="Navigation principale">
         <a className="side-link active" href="#courses"><CalendarDays size={18} /> Programme <span className="side-count">{races.length}</span></a>
+        <Link className="side-link" href="/offres"><Sparkles size={18} /> Accès & tarifs</Link>
+        {isAdmin && <Link className="side-link" href="/admin"><ShieldCheck size={18} /> Publier aujourd’hui</Link>}
         <a className="side-link" href="#arrivees"><Trophy size={18} /> Arrivées</a>
         <a className="side-link" href="#analyses"><Activity size={18} /> Analyses & stats</a>
       </nav>
@@ -74,7 +90,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <header className="topbar">
         <div className="mobile-brand"><span className="brand-mark"><Flag size={17} fill="currentColor" /></span> PMU <b>PRONOSTICS PRO</b></div>
         <div className="topbar-location"><span className="location-dot" /> DAKAR, SÉNÉGAL <span className="topbar-sep">/</span> <span>ESPACE TURF</span></div>
-        <div className="topbar-actions"><span className="sync-chip"><span /> SYNCHRO AUTO À CONNECTER</span><button aria-label="Rechercher" className="icon-button"><Search size={17} /></button><GoogleSignIn /></div>
+        <div className="topbar-actions"><Link className="offers-top-link" href="/offres">Tarifs</Link><button aria-label="Rechercher" className="icon-button"><Search size={17} /></button><GoogleSignIn /></div>
       </header>
 
       <div className="content-wrap">
@@ -98,7 +114,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <div className="race-list">
             {races.map((race) => <details className="race-card" key={race.id}>
               <summary><span className="race-time"><Clock3 size={16} /><b>{time(race.race_time)}</b></span><span className="race-summary-main"><span className="meeting-line"><b>{race.meeting_name}</b><span className="race-number">R{String(race.race_number).padStart(2, "0")}</span></span><span className="race-meta"><MapPin size={13} />{race.hippodrome ?? "Hippodrome à préciser"}<i />{race.discipline ?? "Course hippique"}<i />{race.bet_types?.join(" · ") || "Programme"}</span></span><span className={`status-pill status-${race.status}`}>{race.status === "settled" ? (race.result_state === "official" ? <><CircleCheck size={13} /> ARRIVÉE OFFICIELLE</> : "RÉSULTAT À CONFIRMER") : race.status === "locked" ? <><span className="status-blink" /> DÉPART CLÔTURÉ</> : "PARTANTS À VENIR"}</span><span className="race-expand"><ChevronDown size={17} /></span></summary>
-              <div className="race-details"><div className="details-heading"><span><Users size={15} /> PARTANTS & ENTOURAGE</span><small>{race.result_state === "official" ? `ARRIVÉE · ${race.official_arrival?.join(" – ") ?? ""}` : `${participantsByRace.get(race.id)?.length ?? 0} PARTANTS RÉFÉRENCÉS`}</small></div>{participantsByRace.get(race.id)?.length ? <div className="runner-grid">{participantsByRace.get(race.id)?.map((runner) => <article className={`runner-card${runner.non_runner ? " runner-scratched" : ""}`} key={runner.id}><span className="runner-number">{String(runner.horse_number).padStart(2, "0")}</span><div className="runner-body"><div className="runner-title"><b>{runner.horses?.name ?? "Cheval à préciser"}</b>{runner.finish_position && <span className="runner-finish">ARR. {runner.finish_position}</span>}{runner.non_runner && <span className="runner-finish">NON PARTANT</span>}</div><div className="runner-facts">{runner.horses?.sex ?? ""}{runner.horses?.birth_year ? ` · ${new Date().getFullYear() - runner.horses.birth_year} ans` : ""}{runner.weight_kg ? ` · ${runner.weight_kg} kg` : ""}{runner.odds ? ` · cote ${runner.odds}` : ""}</div><div className="runner-team"><span><small>JOCKEY · {compactStats(runner.jockey?.career_stats) || "STATS À VENIR"}</small>{runner.jockey?.full_name ?? "—"}</span><span><small>ENTRAÎNEUR · {compactStats(runner.trainer?.career_stats) || "STATS À VENIR"}</small>{runner.trainer?.full_name ?? "—"}</span></div>{runner.horses?.recent_form && <div className="runner-form"><span>FORME</span>{runner.horses.recent_form}</div>}</div><div className="runner-stats">{Object.entries(runner.horses?.career_stats ?? {}).slice(0, 2).map(([label, value]) => <span key={label}><small>{label.replaceAll("_", " ")}</small><b>{typeof value === "string" || typeof value === "number" ? value : "—"}</b></span>)}</div></article>)}</div> : <div className="participant-placeholder"><span className="horse-silhouette">♞</span><div><b>Fiches chevaux et statistiques</b><p>Les fiches apparaîtront ici dès qu’un fournisseur de programme autorisé sera connecté.</p></div><ChevronRight size={16} /></div>}<div className="source-strip"><ShieldCheck size={14} /> Source du programme : {race.source_key ?? "non renseignée"} <span>·</span> {race.result_state === "official" ? `Arrivée confirmée${race.result_source ? ` via ${race.result_source}` : ""}` : "Arrivée non définitive"}</div></div>
+              <div className="race-details"><div className="details-heading"><span><Users size={15} /> PARTANTS & ENTOURAGE</span><small>{race.result_state === "official" ? `ARRIVÉE · ${race.official_arrival?.join(" – ") ?? ""}` : `${participantsByRace.get(race.id)?.length ?? 0} PARTANTS RÉFÉRENCÉS`}</small></div>{participantsByRace.get(race.id)?.length ? <div className="runner-grid">{participantsByRace.get(race.id)?.map((runner) => <article className={`runner-card${runner.non_runner ? " runner-scratched" : ""}`} key={runner.id}><span className="runner-number">{String(runner.horse_number).padStart(2, "0")}</span><div className="runner-body"><div className="runner-title"><b>{runner.horses?.name ?? "Cheval à préciser"}</b>{runner.finish_position && <span className="runner-finish">ARR. {runner.finish_position}</span>}{runner.non_runner && <span className="runner-finish">NON PARTANT</span>}</div><div className="runner-facts">{runner.horses?.sex ?? ""}{runner.horses?.birth_year ? ` · ${new Date().getFullYear() - runner.horses.birth_year} ans` : ""}{runner.weight_kg ? ` · ${runner.weight_kg} kg` : ""}{runner.odds ? ` · cote ${runner.odds}` : ""}</div><div className="runner-team"><span><small>JOCKEY · {compactStats(runner.jockey?.career_stats) || "STATS À VENIR"}</small>{runner.jockey?.full_name ?? "—"}</span><span><small>ENTRAÎNEUR · {compactStats(runner.trainer?.career_stats) || "STATS À VENIR"}</small>{runner.trainer?.full_name ?? "—"}</span></div>{runner.horses?.recent_form && <div className="runner-form"><span>FORME</span>{runner.horses.recent_form}</div>}</div><div className="runner-stats">{Object.entries(runner.horses?.career_stats ?? {}).slice(0, 2).map(([label, value]) => <span key={label}><small>{label.replaceAll("_", " ")}</small><b>{typeof value === "string" || typeof value === "number" ? value : "—"}</b></span>)}</div></article>)}</div> : <div className="participant-placeholder"><span className="horse-silhouette">♞</span><div><b>Fiches chevaux et statistiques</b><p>Les fiches apparaîtront ici quand elles seront saisies avec le programme officiel.</p></div><ChevronRight size={16} /></div>}<div className="source-strip"><ShieldCheck size={14} /> Source du programme : {race.source_key ?? "non renseignée"} <span>·</span> {race.result_state === "official" ? `Arrivée confirmée${race.result_source ? ` via ${race.result_source}` : ""}` : "Arrivée non définitive"}</div>
+                {tipsByRace.get(race.id) ? <section className="tip-reveal"><div className="tip-reveal-head"><span><Sparkles size={15} /> PRONOSTIC DE L’ÉDITEUR</span><small>Confiance {tipsByRace.get(race.id)?.confidence ?? "—"}/5</small></div><div className="tip-numbers">{tipsByRace.get(race.id)?.tip_selections.sort((a,b)=>a.position-b.position).map((selection) => <b key={selection.position}>{String(selection.horse_number).padStart(2,"0")}</b>)}</div><p>{tipsByRace.get(race.id)?.analysis}</p></section> : <section className="tip-locked"><div><b>Pronostic réservé aux abonnés</b><small>Pass du jour dès 500 FCFA · Mensuel 5 000 · Trimestriel 12 000</small></div><Link href="/offres">Voir les accès <ChevronRight size={14} /></Link></section>}
+              </div>
             </details>)}
           </div>
           <div id="arrivees" className="arrival-foot"><span><Trophy size={16} /></span><div><b>Des résultats clairs, au bon moment.</b><small>Les classements provisoires restent signalés comme tels. Une arrivée passe en officielle après validation du flux source.</small></div><span className="arrival-count">{official} <small>OFFICIELLES</small></span></div>
