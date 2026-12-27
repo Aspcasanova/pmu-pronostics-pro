@@ -76,8 +76,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className="side-label">ESPACE COURSES</div>
       <nav className="side-nav" aria-label="Navigation principale">
         <a className="side-link active" href="#courses"><CalendarDays size={18} /> Programme <span className="side-count">{races.length}</span></a>
+        <Link className="side-link" href="/connexion"><Users size={18} /> Connexion Google</Link>
         <Link className="side-link" href="/offres"><Sparkles size={18} /> Accès & tarifs</Link>
-        {isAdmin && <Link className="side-link" href="/admin"><ShieldCheck size={18} /> Publier aujourd’hui</Link>}
+        <Link className="side-link" href="/admin"><ShieldCheck size={18} /> Espace éditeur{isAdmin ? " · Admin" : ""}</Link>
         <a className="side-link" href="#arrivees"><Trophy size={18} /> Arrivées</a>
         <a className="side-link" href="#analyses"><Activity size={18} /> Analyses & stats</a>
       </nav>
@@ -95,7 +96,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <div className="content-wrap">
         <section className="welcome-row">
-          <div><div className="eyebrow"><span className="live-dot" /> VOTRE RENDEZ-VOUS HIPPIQUE</div><h1>La course se prépare<br /><em>dans les détails.</em></h1><p>Programmes, partants et performances réunis au même endroit.</p></div>
+          <div><div className="eyebrow"><span className="live-dot" /> VOTRE RENDEZ-VOUS HIPPIQUE</div><h1>La course se prépare<br /><em>dans les détails.</em></h1><p>Programmes officiels et pronostics publiés chaque jour par l’éditeur.</p><div className="welcome-actions"><Link className="welcome-primary" href="/connexion">Se connecter avec Google</Link><Link href="/offres">Voir les tarifs</Link><Link href="/admin">Publier un programme</Link></div></div>
           <div className="date-widget"><span className="date-icon"><CalendarDays size={17} /></span><div><small>{period === "future" ? "À VENIR · 30 JOURS" : period === "past" ? "HISTORIQUE · 90 JOURS" : "AUJOURD’HUI"}</small><b>{period === "today" ? dateLabel(new Date()) : period === "future" ? "Prochaines réunions" : "Courses précédentes"}</b><span>Heure locale · Dakar (GMT)</span></div><ChevronDown size={16} /></div>
         </section>
 
